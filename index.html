@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>الاختبار الختامي - نظام التقييم التفاعلي مع الصور</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Tahoma', 'Cairo', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 750px;
+            width: 100%;
+            background: white;
+            border-radius: 48px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .content-pane {
+            padding: 2rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #1e3c72;
+            border-right: 6px solid #ff8c42;
+            padding-right: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1.3rem;
+            color: #2c3e66;
+            margin-bottom: 1rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #1f3a64;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 40px;
+            border: 1px solid #cbd5e1;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ff8c42;
+            box-shadow: 0 0 0 3px rgba(255,140,66,0.2);
+        }
+
+        button {
+            background: #ff8c42;
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: #e67e22;
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #3a6ea5;
+        }
+        
+        .instructions-box {
+            background: #fef9e6;
+            padding: 1.5rem;
+            border-radius: 32px;
+            margin: 1rem 0;
+            border-right: 5px solid #ff8c42;
+            line-height: 1.7;
+        }
+
+        /* نافذة السؤال */
+        .question-window {
+            background: white;
+            border-radius: 32px;
+            padding: 1.8rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 1px solid #e9eef3;
+        }
+
+        .question-text {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #0a2b44;
+        }
+
+        .question-image {
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .question-image img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 15px;
+            background: #f8fafc;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+
+        .option-item:hover {
+            background: #eef2ff;
+            border-color: #ff8c42;
+        }
+
+        .option-item input {
+            width: auto;
+            margin: 0;
+            transform: scale(1.1);
+        }
+
+        .option-item label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        /* نافذة التغذية الراجعة */
+        .feedback-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .feedback-card {
+            background: white;
+            border-radius: 60px;
+            padding: 2rem 3rem;
+            text-align: center;
+            min-width: 300px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .feedback-card.correct {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border: 3px solid #2e7d32;
+        }
+
+        .feedback-card.wrong {
+            background: linear-gradient(135deg, #feb2b2 0%, #ff6b6b 100%);
+            border: 3px solid #c62828;
+        }
+
+        .feedback-card h3 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .feedback-card p {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .next-btn {
+            background: #1e3c72;
+            padding: 12px 30px;
+            border-radius: 40px;
+            font-size: 1.1rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .result-area {
+            background: linear-gradient(135deg, #e8f0ff, #d4e0f5);
+            border-radius: 40px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .score-badge {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #1e6f3f;
+        }
+
+        .teacher-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .teacher-btn {
+            background: #2c3e66;
+            width: auto;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-size: 0.9rem;
+        }
+
+        /* مودال المعلمة */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 850px;
+            width: 90%;
+            max-height: 85vh;
+            border-radius: 48px;
+            padding: 1.8rem;
+            overflow-y: auto;
+        }
+
+        .close-modal {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            background: #e2e8f0;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .student-result-item {
+            border-bottom: 1px solid #ddd;
+            padding: 12px 0;
+        }
+
+        .teacher-pass { color: green; font-weight: bold; }
+        .teacher-fail { color: #b91c1c; font-weight: bold; }
+
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 20px;
+            height: 10px;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            background: #ff8c42;
+            border-radius: 20px;
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 20px;
+            color: #5f6c80;
+        }
+
+        .password-input {
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="appContainer">
+    <div id="dynamicContent" class="content-pane"></div>
+</div>
+
+<div class="teacher-panel">
+    <button id="teacherDashboardBtn" class="teacher-btn">📊 لوحة المعلمة</button>
+</div>
+
+<div id="teacherModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" id="closeModalBtn">&times;</span>
+        <h2>📋 لوحة تحكم المعلمة - نتائج الطالبات</h2>
+        <div id="teacherResultsList">
+            <p>جاري التحميل...</p>
+        </div>
+        <button id="refreshTeacherView" class="btn-secondary" style="margin-top: 10px;">تحديث النتائج 🔄</button>
+        <button id="resetAllResultsBtn" style="background:#c0392b; margin-top: 10px;">🗑 إعادة ضبط جميع النتائج</button>
+    </div>
+</div>
+
+<script>
+    // ======================= بنك الأسئلة الكامل =======================
+    // 35 سؤال اختيار من متعدد + 15 سؤال صح/خطأ = 50 سؤال
+    
+    const MCQ_BANK = [
+        { text: "ما المقصود بالنباتات البذرية؟", options: ["نباتات لا تنتج بذور", "نباتات تتكاثر بالبذور", "نباتات تعيش في الماء", "نباتات طفيلية"], correct: "نباتات تتكاثر بالبذور", image: null },
+        { text: "أي مما يلي مثال على نبات بذري؟", options: ["السرخس", "الطحلب", "القمح", "الحزازيات"], correct: "القمح", image: null },
+        { text: "ماذا تنتج النباتات البذرية؟", options: ["أبواغ", "بذور", "خلايا فقط", "جذور فقط"], correct: "بذور", image: null },
+        { text: "أي جزء من النبات يتحول إلى بذرة؟", options: ["الزهرة", "البويضة", "الساق", "الورقة"], correct: "البويضة", image: null },
+        { text: "أي مما يلي من النباتات مغطاة البذور؟", options: ["الصنوبر", "القمح", "السرو", "العرعر"], correct: "القمح", image: null },
+        { text: "أي مما يلي من النباتات معراة البذور؟", options: ["التفاح", "القمح", "الصنوبر", "الورد"], correct: "الصنوبر", image: null },
+        { text: "أين توجد البذور في النباتات مغطاة البذور؟", options: ["داخل الثمار", "داخل الجذور", "داخل الأوراق", "خارج النبات"], correct: "داخل الثمار", image: null },
+        { text: "أي مما يلي جزء من أجزاء البذرة؟", options: ["الجنين", "الساق", "الورقة", "الثمرة"], correct: "الجنين", image: null },
+        { text: "ماذا تحتاج البذور للإنبات؟", options: ["الضوء فقط", "الماء فقط", "الماء والهواء والحرارة المناسبة", "التربة فقط"], correct: "الماء والهواء والحرارة المناسبة", image: null },
+        { text: "ما وظيفة الجذور في النبات؟", options: ["امتصاص الماء والأملاح", "صنع الغذاء", "التكاثر", "التنفس"], correct: "امتصاص الماء والأملاح", image: null },
+        { text: "أي جزء من النبات يصنع الغذاء؟", options: ["الجذر", "الورقة", "الساق", "البذرة"], correct: "الورقة", image: null },
+        { text: "عملية صنع الغذاء في النبات تسمى:", options: ["التنفس", "البناء الضوئي", "الهضم", "التلقيح"], correct: "البناء الضوئي", image: null },
+        { text: "أي مما يلي يساعد النبات على صنع الغذاء؟", options: ["الضوء", "الماء", "ثاني أكسيد الكربون", "جميع ما سبق"], correct: "جميع ما سبق", image: null },
+        { text: "أي جزء يحمل الأوراق والأزهار؟", options: ["الجذر", "الساق", "البذرة", "الثمرة"], correct: "الساق", image: null },
+        { text: "ماذا تسمى عملية انتقال حبوب اللقاح؟", options: ["الإنبات", "التلقيح", "البناء الضوئي", "التنفس"], correct: "التلقيح", image: null },
+        { text: "أي مما يلي مثال على نبات مزهر؟", options: ["القمح", "الصنوبر", "السرو", "العرعر"], correct: "القمح", image: null },
+        { text: "أي مما يلي ينتج ثمارًا؟", options: ["النباتات مغطاة البذور", "النباتات معراة البذور", "الطحالب", "الحزازيات"], correct: "النباتات مغطاة البذور", image: null },
+        { text: "الثمرة تتكون من:", options: ["الجذر", "الساق", "الزهرة", "الورقة"], correct: "الزهرة", image: null },
+        { text: "وظيفة الثمرة هي:", options: ["حماية البذور", "امتصاص الماء", "صنع الغذاء", "تثبيت النبات"], correct: "حماية البذور", image: null },
+        { text: "البذرة تنمو لتصبح:", options: ["زهرة", "نبات جديد", "ورقة", "جذور فقط"], correct: "نبات جديد", image: null },
+        { text: "أي جزء يثبت النبات في التربة؟", options: ["الجذر", "الساق", "الورقة", "الزهرة"], correct: "الجذر", image: null },
+        { text: "الصنوبر مثال على:", options: ["نبات معرى البذور", "نبات مغطى البذور", "طحلب", "سرخس"], correct: "نبات معرى البذور", image: null },
+        { text: "أي جزء ينقل الماء في النبات؟", options: ["الساق", "الجذر", "الزهرة", "الثمرة"], correct: "الساق", image: null },
+        { text: "ما الذي يحمي البذرة؟", options: ["الثمرة", "الورقة", "الجذر", "الساق"], correct: "الثمرة", image: null },
+        { text: "النباتات تحصل على ثاني أكسيد الكربون من:", options: ["الهواء", "الماء", "التربة", "الجذر"], correct: "الهواء", image: null },
+        { text: "المادة الخضراء في الورقة تسمى:", options: ["الكلوروفيل", "الجلوكوز", "البروتين", "النشا"], correct: "الكلوروفيل", image: null },
+        { text: "أي مما يلي جزء من الزهرة؟", options: ["البتلات", "الجذر", "الساق", "اللحاء"], correct: "البتلات", image: null },
+        { text: "النباتات تحتاج ضوء الشمس من أجل:", options: ["البناء الضوئي", "التكاثر", "امتصاص الماء", "نقل الغذاء"], correct: "البناء الضوئي", image: null },
+        { text: "الصنوبر ينتج بذوره في:", options: ["الأزهار", "المخاريط", "الأوراق", "الجذور"], correct: "المخاريط", image: null },
+        { text: "النباتات مغطاة البذور تسمى أيضًا:", options: ["النباتات الزهرية", "النباتات اللازهرية", "الطحالب", "الحزازيات"], correct: "النباتات الزهرية", image: null },
+        { text: "الثمرة تحتوي على:", options: ["أوراق", "بذور", "جذور", "ساق"], correct: "بذور", image: null },
+        { text: "أي مما يلي يساعد على انتشار البذور؟", options: ["الرياح", "الحيوانات", "الماء", "جميع ما سبق"], correct: "جميع ما سبق", image: null },
+        { text: "أي جزء من النبات يجذب الحشرات للتلقيح؟", options: ["البتلات", "الجذر", "الساق", "الورقة"], correct: "البتلات", image: null },
+        { text: "النباتات تحتاج الهواء من أجل:", options: ["التنفس", "البناء الضوئي", "النمو", "جميع ما سبق"], correct: "جميع ما سبق", image: null },
+        { text: "النباتات تحصل على الطاقة من:", options: ["الشمس", "التربة", "الماء", "الهواء"], correct: "الشمس", image: null }
+    ];
+
+    const TF_BANK = [
+        { text: "النباتات البذرية تتكاثر بالبذور", correct: "صحيح", image: null },
+        { text: "الصنوبر من النباتات مغطاة البذور", correct: "خطأ", image: null },
+        { text: "الجذور تمتص الماء والأملاح", correct: "صحيح", image: null },
+        { text: "الورقة تصنع الغذاء", correct: "صحيح", image: null },
+        { text: "البذور تحتاج الماء فقط للإنبات", correct: "خطأ", image: null },
+        { text: "النباتات مغطاة البذور تنتج ثمارًا", correct: "صحيح", image: null },
+        { text: "الثمرة تحمي البذور", correct: "صحيح", image: null },
+        { text: "الساق ينقل الماء والغذاء", correct: "صحيح", image: null },
+        { text: "الطحالب من النباتات البذرية", correct: "خطأ", image: null },
+        { text: "البتلات تجذب الحشرات", correct: "صحيح", image: null },
+        { text: "النباتات تحتاج الضوء للبناء الضوئي", correct: "صحيح", image: null },
+        { text: "البذرة تحتوي على جنين", correct: "صحيح", image: null },
+        { text: "النباتات معراة البذور تنتج ثمارًا", correct: "خطأ", image: null },
+        { text: "الهواء ضروري للنباتات", correct: "صحيح", image: null },
+        { text: "النبات يحصل على الطاقة من الشمس", correct: "صحيح", image: null }
+    ];
+
+    // إضافة صور تجريبية لبعض الأسئلة (يمكن إضافة المزيد)
+    // إضافة صورة للسؤال رقم 0 و 5 و 10 كأمثلة
+    if(MCQ_BANK[0]) MCQ_BANK[0].image = "https://picsum.photos/id/104/300/200"; // زهرة
+    if(MCQ_BANK[5]) MCQ_BANK[5].image = "https://picsum.photos/id/13/300/200"; // صخرة/طبيعة
+    if(TF_BANK[2]) TF_BANK[2].image = "https://picsum.photos/id/116/300/200"; // جذور
+    if(TF_BANK[7]) TF_BANK[7].image = "https://picsum.photos/id/15/300/200"; // ساق
+
+    // دالة لخلط الخيارات (ترتيب عشوائي)
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // دالة لاختيار أسئلة عشوائية من البنك
+    function selectRandomQuestions() {
+        // اختيار 4 أسئلة MCQ من الـ 35
+        const shuffledMCQ = shuffleArray([...MCQ_BANK]);
+        const selectedMCQ = shuffledMCQ.slice(0, 4).map(q => ({ ...q, type: "mcq" }));
+        
+        // اختيار 2 سؤال صح/خطأ من الـ 15
+        const shuffledTF = shuffleArray([...TF_BANK]);
+        const selectedTF = shuffledTF.slice(0, 2).map(q => ({ ...q, type: "tf" }));
+        
+        const allQuestions = [...selectedMCQ, ...selectedTF];
+        
+        // خلط الخيارات لكل سؤال MCQ
+        allQuestions.forEach(q => {
+            if (q.type === "mcq" && q.options) {
+                const correctVal = q.correct;
+                const opts = [...q.options];
+                const shuffledOpts = shuffleArray(opts);
+                q.options = shuffledOpts;
+            }
+        });
+        
+        return allQuestions;
+    }
+
+    const STORAGE_KEY = "teacher_exam_results_v2";
+
+    function loadAllResults() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if(stored) {
+            try { return JSON.parse(stored); } catch(e) { return []; }
+        }
+        return [];
+    }
+
+    function saveAllResults(resultsArray) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(resultsArray));
+    }
+
+    function addOrUpdateResult(studentName, score, total, percentage, answersDetail) {
+        let allResults = loadAllResults();
+        const existingIndex = allResults.findIndex(r => r.studentName === studentName);
+        const newEntry = {
+            studentName: studentName,
+            score: score,
+            total: total,
+            percentage: percentage,
+            answers: answersDetail,
+            timestamp: new Date().toISOString()
+        };
+        if(existingIndex !== -1) {
+            allResults[existingIndex] = newEntry;
+        } else {
+            allResults.push(newEntry);
+        }
+        saveAllResults(allResults);
+    }
+
+    function resetAllResults() {
+        if(confirm("⚠️ تحذير: سيتم حذف جميع نتائج الطالبات نهائياً. هل أنت متأكدة؟")) {
+            localStorage.removeItem(STORAGE_KEY);
+            alert("تم إعادة ضبط جميع النتائج بنجاح!");
+            if(document.getElementById("teacherResultsList")) refreshTeacherModal();
+        }
+    }
+
+    let appState = {
+        stage: "nameEntry",
+        studentName: "",
+        questions: [],
+        currentQuestionIndex: 0,
+        answers: [],
+        score: 0,
+        showFeedback: false,
+        feedbackType: null,
+        selectedAnswer: null,
+        waitingForNext: false
+    };
+
+    function render() {
+        const container = document.getElementById("dynamicContent");
+        if(appState.stage === "nameEntry") {
+            container.innerHTML = renderNameEntry();
+            attachNameEntryEvents();
+        } else if(appState.stage === "instructions") {
+            container.innerHTML = renderInstructions();
+            attachInstructionsEvents();
+        } else if(appState.stage === "exam") {
+            if(appState.showFeedback) {
+                container.innerHTML = renderFeedback();
+                attachFeedbackEvents();
+            } else {
+                container.innerHTML = renderCurrentQuestion();
+                attachQuestionEvents();
+            }
+        } else if(appState.stage === "result") {
+            container.innerHTML = renderResult();
+        }
+    }
+
+    function renderNameEntry() {
+        return `
+            <h1>📝 الاختبار الختامي</h1>
+            <div class="input-group">
+                <label>✨ اسم الطالبة بالكامل:</label>
+                <input type="text" id="studentNameInput" placeholder="مثال: سارة محمد" autocomplete="off">
+            </div>
+            <button id="startExamBtn">▶ دخول الاختبار</button>
+        `;
+    }
+
+    function attachNameEntryEvents() {
+        const btn = document.getElementById("startExamBtn");
+        const nameInput = document.getElementById("studentNameInput");
+        btn.onclick = () => {
+            let name = nameInput.value.trim();
+            if(name === "") { alert("الرجاء إدخال اسم الطالبة"); return; }
+            appState.studentName = name;
+            appState.questions = selectRandomQuestions();
+            appState.currentQuestionIndex = 0;
+            appState.answers = [];
+            appState.score = 0;
+            appState.showFeedback = false;
+            appState.stage = "instructions";
+            render();
+        };
+    }
+
+    function renderInstructions() {
+        return `
+            <h1>📖 تعليمات الاختبار</h1>
+            <div class="instructions-box">
+                <p>🔹 يتكون الاختبار من <strong>6 أسئلة</strong>:</p>
+                <ul style="margin-right: 1.5rem;">
+                    <li>4 أسئلة اختيار من متعدد</li>
+                    <li>2 سؤال صح/خطأ</li>
+                </ul>
+                <p>🔹 كل سؤال يظهر في نافذة مستقلة.</p>
+                <p>🔹 بعد الإجابة ستظهر نافذة تغذية راجعة (أخضر: إجابة صحيحة / أحمر: إجابة خاطئة).</p>
+                <p>🔹 درجة النجاح: <strong>50%</strong></p>
+            </div>
+            <button id="startExamFromInstBtn">🚀 بدء الاختبار</button>
+        `;
+    }
+
+    function attachInstructionsEvents() {
+        const startBtn = document.getElementById("startExamFromInstBtn");
+        startBtn.onclick = () => {
+            appState.stage = "exam";
+            render();
+        };
+    }
+
+    function renderCurrentQuestion() {
+        const q = appState.questions[appState.currentQuestionIndex];
+        const qNum = appState.currentQuestionIndex + 1;
+        const total = appState.questions.length;
+        
+        let optionsHtml = '';
+        if(q.type === "mcq") {
+            optionsHtml = q.options.map(opt => `
+                <div class="option-item" data-value="${opt.replace(/"/g, '&quot;')}">
+                    <input type="radio" name="question" value="${opt.replace(/"/g, '&quot;')}" id="opt_${opt.replace(/\s/g, '')}">
+                    <label for="opt_${opt.replace(/\s/g, '')}">${opt}</label>
+                </div>
+            `).join('');
+        } else {
+            optionsHtml = `
+                <div class="option-item" data-value="صحيح">
+                    <input type="radio" name="question" value="صحيح" id="opt_true">
+                    <label for="opt_true">✅ صحيح</label>
+                </div>
+                <div class="option-item" data-value="خطأ">
+                    <input type="radio" name="question" value="خطأ" id="opt_false">
+                    <label for="opt_false">❌ خطأ</label>
+                </div>
+            `;
+        }
+        
+        const imageHtml = q.image ? `<div class="question-image"><img src="${q.image}" alt="صورة توضيحية"></div>` : '';
+        
+        return `
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: ${(appState.currentQuestionIndex / total) * 100}%"></div>
+            </div>
+            <div class="question-window">
+                <div class="question-text">السؤال ${qNum} من ${total}<br>${q.text}</div>
+                ${imageHtml}
+                <div class="options" id="optionsContainer">
+                    ${optionsHtml}
+                </div>
+                <button id="submitAnswerBtn" style="margin-top: 1.5rem;">✓ تأكيد الإجابة</button>
+            </div>
+        `;
+    }
+
+    function attachQuestionEvents() {
+        const submitBtn = document.getElementById("submitAnswerBtn");
+        const radios = document.querySelectorAll('input[name="question"]');
+        
+        submitBtn.onclick = () => {
+            let selected = null;
+            for(let radio of radios) {
+                if(radio.checked) {
+                    selected = radio.value;
+                    break;
+                }
+            }
+            if(!selected) {
+                alert("الرجاء اختيار إجابة قبل المتابعة");
+                return;
+            }
+            
+            const currentQ = appState.questions[appState.currentQuestionIndex];
+            const isCorrect = (selected === currentQ.correct);
+            
+            if(isCorrect) {
+                appState.score++;
+                appState.feedbackType = "correct";
+            } else {
+                appState.feedbackType = "wrong";
+            }
+            
+            appState.selectedAnswer = selected;
+            appState.showFeedback = true;
+            render();
+        };
+    }
+
+    function renderFeedback() {
+        const messages = {
+            correct: ["احسنتي! 🎉", "رائع! 🌟", "ممتاز! 💪"],
+            wrong: ["للأسف إجابة خاطئة 📚", "ليس صحيحاً، حاولي التركيز 💡", "إجابة غير صحيحة، راجعي الدرس 📖"]
+        };
+        const randomMsg = messages[appState.feedbackType][Math.floor(Math.random() * 3)];
+        const title = appState.feedbackType === "correct" ? "✓ إجابة صحيحة" : "✗ إجابة خاطئة";
+        
+        return `
+            <div class="feedback-overlay" id="feedbackOverlay">
+                <div class="feedback-card ${appState.feedbackType}">
+                    <h3>${title}</h3>
+                    <p>${randomMsg}</p>
+                    <button class="next-btn" id="nextQuestionBtn">▶ التالي</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function attachFeedbackEvents() {
+        const nextBtn = document.getElementById("nextQuestionBtn");
+        const overlay = document.getElementById("feedbackOverlay");
+        
+        nextBtn.onclick = () => {
+            appState.showFeedback = false;
+            appState.currentQuestionIndex++;
+            
+            if(appState.currentQuestionIndex >= appState.questions.length) {
+                // انتهى الاختبار
+                const total = appState.questions.length;
+                const percentage = Math.round((appState.score / total) * 100);
+                const answersDetail = {};
+                appState.questions.forEach((q, idx) => {
+                    answersDetail[idx] = { question: q.text, userAnswer: appState.answers[idx] || "لم يجب", correctAnswer: q.correct };
+                });
+                addOrUpdateResult(appState.studentName, appState.score, total, percentage, answersDetail);
+                appState.stage = "result";
+                render();
+            } else {
+                render();
+            }
+        };
+    }
+
+    function renderResult() {
+        const total = appState.questions.length;
+        const percentage = Math.round((appState.score / total) * 100);
+        const passed = percentage >= 50;
+        
+        return `
+            <h1>🎉 نتيجة الاختبار</h1>
+            <div class="result-area">
+                <p><strong>الطالبة:</strong> ${appState.studentName}</p>
+                <p><strong>الدرجة النهائية:</strong> ${appState.score} / ${total}</p>
+                <div class="score-badge">${percentage}%</div>
+                <p style="margin-top:12px; font-size:1.2rem;">${passed ? "✅ مبروك! اجتياز موفق 🌟" : "📚 دون المستوى، تحتاج مراجعة 💪"}</p>
+            </div>
+            <div class="footer-note">تم حفظ النتيجة تلقائياً في سجل المعلمة.</div>
+        `;
+    }
+
+    // لوحة المعلمة
+    function refreshTeacherModal() {
+        const container = document.getElementById("teacherResultsList");
+        if(!container) return;
+        const allResults = loadAllResults();
+        if(allResults.length === 0) {
+            container.innerHTML = "<p>لا توجد نتائج مسجلة بعد.</p>";
+            return;
+        }
+        let html = `<div><strong>عدد الطالبات: ${allResults.length}</strong></div>`;
+        const sorted = [...allResults].reverse();
+        sorted.forEach(res => {
+            const passClass = res.percentage >= 50 ? "teacher-pass" : "teacher-fail";
+            const status = res.percentage >= 50 ? "ناجح" : "دون المستوى";
+            html += `<div class="student-result-item">
+                        <div><strong>${res.studentName}</strong> - ${new Date(res.timestamp).toLocaleString('ar-EG')}</div>
+                        <div>⭐ ${res.score}/${res.total} (${res.percentage}%) <span class="${passClass}">${status}</span></div>
+                    </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function openTeacherModal() {
+        const password = prompt("🔐 أدخل كلمة المرور للوصول إلى لوحة المعلمة:");
+        if(password === "sh223310") {
+            const modal = document.getElementById("teacherModal");
+            refreshTeacherModal();
+            modal.style.display = "flex";
+        } else {
+            alert("❌ كلمة المرور غير صحيحة! لا يمكنك الدخول.");
+        }
+    }
+
+    function bindGlobalEvents() {
+        document.getElementById("teacherDashboardBtn").onclick = openTeacherModal;
+        document.getElementById("closeModalBtn").onclick = () => {
+            document.getElementById("teacherModal").style.display = "none";
+        };
+        document.getElementById("refreshTeacherView").onclick = refreshTeacherModal;
+        document.getElementById("resetAllResultsBtn").onclick = resetAllResults;
+        window.onclick = (e) => {
+            const modal = document.getElementById("teacherModal");
+            if(e.target === modal) modal.style.display = "none";
+        };
+    }
+
+    function init() {
+        render();
+        bindGlobalEvents();
+    }
+    
+    init();
+</script>
+</body>
+</html>
